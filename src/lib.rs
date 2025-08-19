@@ -9,13 +9,20 @@ struct Roll {
 }
 
 fn parse(input: String) -> Roll {
-  let re = Regex::new(r"([1-9ad]{1}[0-9]*)d([0-9]{1,3})\s([+\-]{1})\s([0-9]{1,3})").unwrap();
+  let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s([+\-])\s([0-9]{1,3}))?").unwrap();
   if let Some(caps) = re.captures(&input) {
-    if caps.len() == 5 {
+    if caps.get(4) != None {
+      println!("{:?}", caps);
       Roll {
         num: caps[1].to_string(),
         die: caps[2].to_string(),
-        bonus: format!("{}{}", caps[3].to_string(), caps[4].to_string()),
+        bonus: format!("{}{}", caps[4].to_string(), caps[5].to_string()),
+      }
+    } else if caps.get(2) != None {
+      Roll {
+        num: caps[1].to_string(),
+        die: caps[2].to_string(),
+        bonus: "".to_string(),
       }
     } else {
       panic!("Shit, {} captured", caps.len());
@@ -76,9 +83,9 @@ mod tests {
   #[test]
   fn parse_bonusless() {
     assert_eq!(
-      parse("dd6".to_string()),
+      parse("1d6".to_string()),
       Roll {
-        num: "d".to_string(),
+        num: "1".to_string(),
         die: "6".to_string(),
         bonus: "".to_string(),
       }

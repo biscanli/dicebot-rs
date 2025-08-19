@@ -1,3 +1,5 @@
+use std::{fmt::Display, result};
+
 use rand::prelude::*;
 use regex::Regex;
 
@@ -9,9 +11,15 @@ struct Command {
 }
 
 #[derive(PartialEq, Debug)]
-struct Result {
+struct Outcome {
   rolls: Vec<i16>,
   result: i16,
+}
+
+impl Display for Outcome {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    write!(f, "Rolls {:?} with result = {}", self.rolls, self.result)
+  }
 }
 
 fn parse(input: String) -> Command {
@@ -38,7 +46,7 @@ fn parse(input: String) -> Command {
   }
 }
 
-fn roll(roll: Command) -> Result {
+fn generate_result(roll: Command) -> Outcome {
   let mut rng = rand::rng();
   let mut rolls = vec![];
   let die: i16 = roll.die.parse().expect("Shit!");
@@ -63,7 +71,7 @@ fn roll(roll: Command) -> Result {
     result = rolls.iter().sum::<i16>() + bonus;
   }
 
-  Result { rolls, result }
+  Outcome { rolls, result }
 }
 
 #[cfg(test)]
@@ -127,8 +135,8 @@ mod tests {
   }
 
   #[test]
-  fn roll_base() {
-    let result = roll(Command {
+  fn generate_outcome_base() {
+    let result = generate_result(Command {
       num: "1".to_string(),
       die: "20".to_string(),
       bonus: "+5".to_string(),
@@ -142,8 +150,8 @@ mod tests {
   }
 
   #[test]
-  fn roll_multi() {
-    let result = roll(Command {
+  fn generate_outcome_multi() {
+    let result = generate_result(Command {
       num: "8".to_string(),
       die: "6".to_string(),
       bonus: "+2".to_string(),
@@ -157,8 +165,8 @@ mod tests {
   }
 
   #[test]
-  fn roll_minus() {
-    let result = roll(Command {
+  fn generate_outcome_minus() {
+    let result = generate_result(Command {
       num: "1".to_string(),
       die: "20".to_string(),
       bonus: "-5".to_string(),
@@ -172,8 +180,8 @@ mod tests {
   }
 
   #[test]
-  fn roll_empty() {
-    let result = roll(Command {
+  fn generate_outcome_empty() {
+    let result = generate_result(Command {
       num: "1".to_string(),
       die: "20".to_string(),
       bonus: "0".to_string(),

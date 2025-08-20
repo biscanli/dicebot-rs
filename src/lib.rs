@@ -42,7 +42,7 @@ fn parse_count(s: &str) -> Count {
   }
 }
 
-fn parse(input: &String) -> Result<Command, Box<dyn Error>> {
+fn parse(input: &str) -> Result<Command, Box<dyn Error>> {
   let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?")
     .expect("Regex couldn't be constructed");
 
@@ -79,7 +79,8 @@ fn generate_result(roll: Command) -> Outcome {
       }
       result = match ef {
         'a' => rolls.iter().max().unwrap() + roll.bonus,
-        _ => rolls.iter().min().unwrap() + roll.bonus,
+        'b' => rolls.iter().min().unwrap() + roll.bonus,
+        _ => panic!("Parsing went wrong, regex gave bad match!"),
       };
     }
     Count::Number(count) => {
@@ -109,7 +110,7 @@ mod tests {
   #[test]
   fn parse_plus() {
     assert_eq!(
-      parse(&"1d20 + 5".to_string()).unwrap(),
+      parse(&"1d20 + 5").unwrap(),
       Command {
         num: parse_count("1"),
         die: 20,
@@ -120,7 +121,7 @@ mod tests {
   #[test]
   fn parse_minus() {
     assert_eq!(
-      parse(&"30d6 - 20".to_string()).unwrap(),
+      parse(&"30d6 - 20").unwrap(),
       Command {
         num: parse_count("30"),
         die: 6,
@@ -131,7 +132,7 @@ mod tests {
   #[test]
   fn parse_adv() {
     assert_eq!(
-      parse(&"ad6 - 20".to_string()).unwrap(),
+      parse(&"ad6 - 20").unwrap(),
       Command {
         num: parse_count("a"),
         die: 6,
@@ -142,7 +143,7 @@ mod tests {
   #[test]
   fn parse_dis() {
     assert_eq!(
-      parse(&"dd6 - 20".to_string()).unwrap(),
+      parse(&"dd6 - 20").unwrap(),
       Command {
         num: parse_count("d"),
         die: 6,
@@ -153,7 +154,7 @@ mod tests {
   #[test]
   fn parse_bonusless() {
     assert_eq!(
-      parse(&"1d6".to_string()).unwrap(),
+      parse(&"1d6").unwrap(),
       Command {
         num: parse_count("1"),
         die: 6,

@@ -17,6 +17,16 @@ enum Count {
   Number(i16),
 }
 
+impl Count {
+  fn new(s: &str) -> Count {
+    match s {
+      "a" => Count::Effect('a'),
+      "d" => Count::Effect('d'),
+      other => Count::Number(num_parse(other)),
+    }
+  }
+}
+
 #[derive(PartialEq, Debug)]
 struct Outcome {
   rolls: Vec<i16>,
@@ -29,19 +39,18 @@ impl Display for Outcome {
   }
 }
 
-fn num_parse(s: &str) -> i16 {
-  s.parse()
-    .expect("Parsing went wrong, regex gave bad match!")
-}
-
-fn parse_count(s: &str) -> Count {
-  match s {
-    "a" => Count::Effect('a'),
-    "d" => Count::Effect('d'),
-    other => Count::Number(num_parse(other)),
+/// Public function to roll the dice
+pub fn roll(input: String) -> String {
+  match parse(&input) {
+    Ok(parsed) => format!("{}", generate_result(parsed)),
+    Err(..) => format!(
+      "Couldn't parse `{}`, try following the syntax{} For example{}",
+      input, "```!roll <number-or-a|d>d<die-size><any-bonus>```", "```!roll 1d20+3```"
+    ),
   }
 }
 
+/// Parse the dice roll command
 fn parse(input: &str) -> Result<Command, Box<dyn Error>> {
   let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?")
     .expect("Regex couldn't be constructed");
@@ -49,13 +58,13 @@ fn parse(input: &str) -> Result<Command, Box<dyn Error>> {
   if let Some(caps) = re.captures(input) {
     if caps.get(4) != None {
       Ok(Command {
-        num: parse_count(&caps[1]),
+        num: Count::new(&caps[1]),
         die: num_parse(&caps[2]),
         bonus: num_parse(&format!("{}{}", &caps[4], &caps[5])),
       })
     } else if caps.get(2) != None {
       Ok(Command {
-        num: parse_count(&caps[1]),
+        num: Count::new(&caps[1]),
         die: num_parse(&caps[2]),
         bonus: 0,
       })
@@ -67,6 +76,13 @@ fn parse(input: &str) -> Result<Command, Box<dyn Error>> {
   }
 }
 
+/// Centralize expcet message of number parsing
+fn num_parse(s: &str) -> i16 {
+  s.parse()
+    .expect("Parsing went wrong, regex gave bad match!")
+}
+
+/// Generate the roll result
 fn generate_result(roll: Command) -> Outcome {
   let mut rng = rand::rng();
   let mut rolls = vec![];
@@ -93,16 +109,6 @@ fn generate_result(roll: Command) -> Outcome {
   Outcome { rolls, result }
 }
 
-pub fn roll(input: String) -> String {
-  match parse(&input) {
-    Ok(parsed) => format!("{}", generate_result(parsed)),
-    Err(..) => format!(
-      "Couldn't parse `{}`, try following the syntax{} For example{}",
-      input, "```!roll <number-or-a|d>d<die-size><any-bonus>```", "```!roll 1d20+3```"
-    ),
-  }
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -112,7 +118,7 @@ mod tests {
     assert_eq!(
       parse(&"1d20 + 5").unwrap(),
       Command {
-        num: parse_count("1"),
+        num: Count::new("1"),
         die: 20,
         bonus: 5,
       }
@@ -123,7 +129,7 @@ mod tests {
     assert_eq!(
       parse(&"30d6 - 20").unwrap(),
       Command {
-        num: parse_count("30"),
+        num: Count::new("30"),
         die: 6,
         bonus: -20,
       }
@@ -134,7 +140,7 @@ mod tests {
     assert_eq!(
       parse(&"ad6 - 20").unwrap(),
       Command {
-        num: parse_count("a"),
+        num: Count::new("a"),
         die: 6,
         bonus: -20,
       }
@@ -145,7 +151,7 @@ mod tests {
     assert_eq!(
       parse(&"dd6 - 20").unwrap(),
       Command {
-        num: parse_count("d"),
+        num: Count::new("d"),
         die: 6,
         bonus: -20,
       }
@@ -156,7 +162,7 @@ mod tests {
     assert_eq!(
       parse(&"1d6").unwrap(),
       Command {
-        num: parse_count("1"),
+        num: Count::new("1"),
         die: 6,
         bonus: 0,
       }
@@ -166,7 +172,7 @@ mod tests {
   #[test]
   fn generate_outcome_base() {
     let result = generate_result(Command {
-      num: parse_count("1"),
+      num: Count::new("1"),
       die: 20,
       bonus: 5,
     });
@@ -181,7 +187,7 @@ mod tests {
   #[test]
   fn generate_outcome_multi() {
     let result = generate_result(Command {
-      num: parse_count("8"),
+      num: Count::new("8"),
       die: 6,
       bonus: 2,
     });
@@ -196,7 +202,7 @@ mod tests {
   #[test]
   fn generate_outcome_minus() {
     let result = generate_result(Command {
-      num: parse_count("1"),
+      num: Count::new("1"),
       die: 20,
       bonus: -5,
     });
@@ -211,7 +217,7 @@ mod tests {
   #[test]
   fn generate_outcome_empty() {
     let result = generate_result(Command {
-      num: parse_count("1"),
+      num: Count::new("1"),
       die: 20,
       bonus: 0,
     });

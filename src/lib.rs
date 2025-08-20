@@ -23,7 +23,8 @@ impl Display for Outcome {
 }
 
 fn parse(input: String) -> Command {
-  let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s([+\-])\s([0-9]{1,3}))?").unwrap();
+  let re =
+    Regex::new(r"^!roll ([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?").unwrap();
   if let Some(caps) = re.captures(&input) {
     if caps.get(4) != None {
       println!("{:?}", caps);
@@ -74,6 +75,10 @@ fn generate_result(roll: Command) -> Outcome {
   Outcome { rolls, result }
 }
 
+pub fn roll(input: String) -> String {
+  format!("{}", generate_result(parse(input)))
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -81,7 +86,7 @@ mod tests {
   #[test]
   fn parse_plus() {
     assert_eq!(
-      parse("1d20 + 5".to_string()),
+      parse("!roll 1d20 + 5".to_string()),
       Command {
         num: "1".to_string(),
         die: "20".to_string(),
@@ -92,7 +97,7 @@ mod tests {
   #[test]
   fn parse_minus() {
     assert_eq!(
-      parse("30d6 - 20".to_string()),
+      parse("!roll 30d6 - 20".to_string()),
       Command {
         num: "30".to_string(),
         die: "6".to_string(),
@@ -103,7 +108,7 @@ mod tests {
   #[test]
   fn parse_adv() {
     assert_eq!(
-      parse("ad6 - 20".to_string()),
+      parse("!roll ad6 - 20".to_string()),
       Command {
         num: "a".to_string(),
         die: "6".to_string(),
@@ -114,7 +119,7 @@ mod tests {
   #[test]
   fn parse_dis() {
     assert_eq!(
-      parse("dd6 - 20".to_string()),
+      parse("!roll dd6 - 20".to_string()),
       Command {
         num: "d".to_string(),
         die: "6".to_string(),
@@ -125,7 +130,7 @@ mod tests {
   #[test]
   fn parse_bonusless() {
     assert_eq!(
-      parse("1d6".to_string()),
+      parse("!roll 1d6".to_string()),
       Command {
         num: "1".to_string(),
         die: "6".to_string(),

@@ -27,6 +27,7 @@ impl EventHandler for Handler {
     match command {
       "!roll" => {
         let rest: String = iterator.collect();
+        println!("Roll '{}'", rest);
         let res = roll(rest);
         println!("Received !roll command from {}", msg.author.name);
 

@@ -29,32 +29,38 @@ impl Display for Outcome {
   }
 }
 
+fn num_parse(s: &str) -> i16 {
+  s.parse()
+    .expect("Parsing went wrong, regex gave bad match!")
+}
+
 fn parse_count(s: &str) -> Count {
   match s {
     "a" => Count::Effect('a'),
     "d" => Count::Effect('d'),
-    other => Count::Number(other.parse().expect("Shit")),
+    other => Count::Number(num_parse(other)),
   }
 }
 
 fn parse(input: &String) -> Result<Command, Box<dyn Error>> {
-  let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?").unwrap();
+  let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?")
+    .expect("Regex couldn't be constructed");
+
   if let Some(caps) = re.captures(input) {
     if caps.get(4) != None {
       Ok(Command {
         num: parse_count(&caps[1]),
-        die: caps[2].parse().expect("Shit!"),
-        bonus: format!("{}{}", &caps[4], &caps[5]).parse().expect("Shit!"),
+        die: num_parse(&caps[2]),
+        bonus: num_parse(&format!("{}{}", &caps[4], &caps[5])),
       })
     } else if caps.get(2) != None {
       Ok(Command {
         num: parse_count(&caps[1]),
-        die: caps[2].parse().expect("Shit!"),
+        die: num_parse(&caps[2]),
         bonus: 0,
       })
     } else {
       Err(format!("Shit, {} captured", caps.len()).into())
-      //panic!("Shit, {} captured", caps.len());
     }
   } else {
     Err(format!("Nothing captured!").into())

@@ -1,8 +1,11 @@
-use std::error::Error;
 use std::fmt::Display;
 
 use rand::prelude::*;
 use regex::Regex;
+
+pub struct Data {} // User data, which is stored and accessible in all command invocations
+type Error = Box<dyn std::error::Error + Send + Sync>;
+type Context<'a> = poise::Context<'a, Data, Error>;
 
 #[derive(Debug, PartialEq)]
 struct Command {
@@ -39,19 +42,47 @@ impl Display for Outcome {
   }
 }
 
-/// Public function to roll the dice
-pub fn roll(input: String) -> String {
-  match parse(&input) {
+/// Show the help menu
+#[poise::command(track_edits, slash_command)]
+pub async fn help(
+  ctx: Context<'_>,
+  #[description = "Specific command to show help about"]
+  #[autocomplete = "poise::builtins::autocomplete_command"]
+  command: Option<String>,
+) -> Result<(), Error> {
+  poise::builtins::help(
+    ctx,
+    command.as_deref(),
+    poise::builtins::HelpConfiguration {
+      extra_text_at_bottom: "This is a bot made for rolling dice.",
+      ..Default::default()
+    },
+  )
+  .await?;
+  Ok(())
+}
+
+/// Rolls the dice depending on a given expression
+#[poise::command(slash_command)]
+pub async fn roll(
+  ctx: Context<'_>,
+  #[description = "Dice expression: <E.g. 1d20+5, ad20-3, dd20>"] dice: String,
+) -> Result<(), Error> {
+  println!("Rolling {}", &dice);
+  let response = match parse(&dice) {
     Ok(parsed) => format!("{}", generate_result(parsed)),
     Err(..) => format!(
       "Couldn't parse `{}`, try following the syntax{} For example{}",
-      input, "```!roll <number-or-a|d>d<die-size><any-bonus>```", "```!roll 1d20+3```"
+      dice, "```<number-or-a|d>d<die-size><any-bonus>```", "```1d20+3```"
     ),
-  }
+  };
+  ctx.say(response).await?;
+  println!("Rolled!");
+  Ok(())
 }
 
 /// Parse the dice roll command
-fn parse(input: &str) -> Result<Command, Box<dyn Error>> {
+fn parse(input: &str) -> Result<Command, Error> {
   let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?")
     .expect("Regex couldn't be constructed");
 

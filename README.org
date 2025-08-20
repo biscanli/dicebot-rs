@@ -1,0 +1,22 @@
+#+title: dicebot-rs, a dice rolling bot
+
+This is a bot I created for learning more about rust and the specific
+crates I tried. I don't plan to run this bot, but I might package it
+so others can easily use it. This dice roller currently only supports
+dnd style advantage and disadvantage (roll two dice, use one).
+
+* roll command
+Currently the roll command syntax is simple:
+#+begin_example
+<number-or-a|d>d<die-size><any-bonus>
+#+end_example
+where:
+- a :: is for advantage
+- d :: is for disadvantage
+
+It is okay to add whitespaces between the bonus and the rest, or even
+between the sign and the number for bonus. Here are a few examples:
+- 1d20 + 5
+- ad20-3
+- 8d6
+- dd100 + 100

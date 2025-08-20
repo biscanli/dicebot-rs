@@ -1,4 +1,4 @@
-use std::{fmt::Display, result};
+use std::fmt::Display;
 
 use rand::prelude::*;
 use regex::Regex;

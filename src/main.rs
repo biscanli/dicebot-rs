@@ -18,23 +18,32 @@ impl EventHandler for Handler {
       return;
     }
 
-    if msg.content.starts_with("!roll") {
-      let res = roll(msg.content.to_string());
-      println!("Received !roll command from {}", msg.author.name);
+    // Process the message
+    let message = msg.content.to_string();
+    let mut iterator = message.split_whitespace();
+    let command = iterator.next().unwrap();
 
-      // Send a plain text response
-      if let Err(why) = msg.channel_id.say(&ctx.http, res).await {
-        eprintln!("Error sending message: {:?}", why);
-      }
-    }
-    // Respond to the "!ping" command
-    else if msg.content.eq_ignore_ascii_case("!ping") {
-      println!("Received !ping command from {}", msg.author.name);
+    // Run the command
+    match command {
+      "!roll" => {
+        let rest: String = iterator.collect();
+        let res = roll(rest);
+        println!("Received !roll command from {}", msg.author.name);
 
-      // Send a plain text response
-      if let Err(why) = msg.channel_id.say(&ctx.http, "Pong!").await {
-        eprintln!("Error sending message: {:?}", why);
+        // Send a plain text response
+        if let Err(why) = msg.channel_id.say(&ctx.http, res).await {
+          eprintln!("Error sending message: {:?}", why);
+        }
       }
+      "!ping" => {
+        println!("Received !ping command from {}", msg.author.name);
+
+        // Send a plain text response
+        if let Err(why) = msg.channel_id.say(&ctx.http, "Pong!").await {
+          eprintln!("Error sending message: {:?}", why);
+        }
+      }
+      _ => (),
     }
   }
 

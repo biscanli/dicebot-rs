@@ -1,3 +1,4 @@
+use std::error::Error;
 use std::fmt::Display;
 
 use rand::prelude::*;
@@ -22,28 +23,27 @@ impl Display for Outcome {
   }
 }
 
-fn parse(input: String) -> Command {
-  let re =
-    Regex::new(r"^!roll ([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?").unwrap();
-  if let Some(caps) = re.captures(&input) {
+fn parse(input: &String) -> Result<Command, Box<dyn Error>> {
+  let re = Regex::new(r"^([1-9][0-9]*|[ad])d([0-9]{1,3})(\s*([+\-])\s*([0-9]{1,3}))?").unwrap();
+  if let Some(caps) = re.captures(input) {
     if caps.get(4) != None {
-      println!("{:?}", caps);
-      Command {
+      Ok(Command {
         num: caps[1].to_string(),
         die: caps[2].to_string(),
         bonus: format!("{}{}", caps[4].to_string(), caps[5].to_string()),
-      }
+      })
     } else if caps.get(2) != None {
-      Command {
+      Ok(Command {
         num: caps[1].to_string(),
         die: caps[2].to_string(),
         bonus: "0".to_string(),
-      }
+      })
     } else {
-      panic!("Shit, {} captured", caps.len());
+      Err(format!("Shit, {} captured", caps.len()).into())
+      //panic!("Shit, {} captured", caps.len());
     }
   } else {
-    panic!("Nothing captured!");
+    Err(format!("Nothing captured!").into())
   }
 }
 
@@ -76,7 +76,13 @@ fn generate_result(roll: Command) -> Outcome {
 }
 
 pub fn roll(input: String) -> String {
-  format!("{}", generate_result(parse(input)))
+  match parse(&input) {
+    Ok(parsed) => format!("{}", generate_result(parsed)),
+    Err(..) => format!(
+      "Couldn't parse `{}`, try following the syntax{} For example{}",
+      input, "```!roll <number-or-a|d>d<die-size><any-bonus>```", "```!roll 1d20+3```"
+    ),
+  }
 }
 
 #[cfg(test)]
@@ -86,7 +92,7 @@ mod tests {
   #[test]
   fn parse_plus() {
     assert_eq!(
-      parse("!roll 1d20 + 5".to_string()),
+      parse(&"1d20 + 5".to_string()).unwrap(),
       Command {
         num: "1".to_string(),
         die: "20".to_string(),
@@ -97,7 +103,7 @@ mod tests {
   #[test]
   fn parse_minus() {
     assert_eq!(
-      parse("!roll 30d6 - 20".to_string()),
+      parse(&"30d6 - 20".to_string()).unwrap(),
       Command {
         num: "30".to_string(),
         die: "6".to_string(),
@@ -108,7 +114,7 @@ mod tests {
   #[test]
   fn parse_adv() {
     assert_eq!(
-      parse("!roll ad6 - 20".to_string()),
+      parse(&"ad6 - 20".to_string()).unwrap(),
       Command {
         num: "a".to_string(),
         die: "6".to_string(),
@@ -119,7 +125,7 @@ mod tests {
   #[test]
   fn parse_dis() {
     assert_eq!(
-      parse("!roll dd6 - 20".to_string()),
+      parse(&"dd6 - 20".to_string()).unwrap(),
       Command {
         num: "d".to_string(),
         die: "6".to_string(),
@@ -130,7 +136,7 @@ mod tests {
   #[test]
   fn parse_bonusless() {
     assert_eq!(
-      parse("!roll 1d6".to_string()),
+      parse(&"1d6".to_string()).unwrap(),
       Command {
         num: "1".to_string(),
         die: "6".to_string(),

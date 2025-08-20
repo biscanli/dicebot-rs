@@ -1,5 +1,6 @@
 use std::env;
 
+use dicebot_rs::roll;
 use serenity::async_trait;
 use serenity::model::channel::Message;
 use serenity::model::gateway::Ready;
@@ -17,8 +18,17 @@ impl EventHandler for Handler {
       return;
     }
 
+    if msg.content.starts_with("!roll") {
+      let res = roll(msg.content.to_string());
+      println!("Received !roll command from {}", msg.author.name);
+
+      // Send a plain text response
+      if let Err(why) = msg.channel_id.say(&ctx.http, res).await {
+        eprintln!("Error sending message: {:?}", why);
+      }
+    }
     // Respond to the "!ping" command
-    if msg.content.eq_ignore_ascii_case("!ping") {
+    else if msg.content.eq_ignore_ascii_case("!ping") {
       println!("Received !ping command from {}", msg.author.name);
 
       // Send a plain text response

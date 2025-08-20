@@ -7,8 +7,8 @@ use regex::Regex;
 #[derive(Debug, PartialEq)]
 struct Command {
   num: Count,
-  die: String,
-  bonus: String,
+  die: i16,
+  bonus: i16,
 }
 
 #[derive(Debug, PartialEq)]
@@ -43,14 +43,14 @@ fn parse(input: &String) -> Result<Command, Box<dyn Error>> {
     if caps.get(4) != None {
       Ok(Command {
         num: parse_count(&caps[1]),
-        die: caps[2].to_string(),
-        bonus: format!("{}{}", caps[4].to_string(), caps[5].to_string()),
+        die: caps[2].parse().expect("Shit!"),
+        bonus: format!("{}{}", &caps[4], &caps[5]).parse().expect("Shit!"),
       })
     } else if caps.get(2) != None {
       Ok(Command {
         num: parse_count(&caps[1]),
-        die: caps[2].to_string(),
-        bonus: "0".to_string(),
+        die: caps[2].parse().expect("Shit!"),
+        bonus: 0,
       })
     } else {
       Err(format!("Shit, {} captured", caps.len()).into())
@@ -64,26 +64,23 @@ fn parse(input: &String) -> Result<Command, Box<dyn Error>> {
 fn generate_result(roll: Command) -> Outcome {
   let mut rng = rand::rng();
   let mut rolls = vec![];
-  let die: i16 = roll.die.parse().expect("Shit!");
-  let bonus: i16 = roll.bonus.parse().expect("Shit!");
   let result: i16;
 
   match roll.num {
     Count::Effect(ef) => {
       for _ in 1..=2 {
-        rolls.push(rng.random_range(1..=die));
+        rolls.push(rng.random_range(1..=roll.die));
       }
-      result = if ef == 'a' {
-        rolls.iter().max().unwrap() + bonus
-      } else {
-        rolls.iter().min().unwrap() + bonus
-      }
+      result = match ef {
+        'a' => rolls.iter().max().unwrap() + roll.bonus,
+        _ => rolls.iter().min().unwrap() + roll.bonus,
+      };
     }
     Count::Number(count) => {
       for _ in 1..=count {
-        rolls.push(rng.random_range(1..=die));
+        rolls.push(rng.random_range(1..=roll.die));
       }
-      result = rolls.iter().sum::<i16>() + bonus;
+      result = rolls.iter().sum::<i16>() + roll.bonus;
     }
   }
   Outcome { rolls, result }
@@ -109,8 +106,8 @@ mod tests {
       parse(&"1d20 + 5".to_string()).unwrap(),
       Command {
         num: parse_count("1"),
-        die: "20".to_string(),
-        bonus: "+5".to_string(),
+        die: 20,
+        bonus: 5,
       }
     );
   }
@@ -120,8 +117,8 @@ mod tests {
       parse(&"30d6 - 20".to_string()).unwrap(),
       Command {
         num: parse_count("30"),
-        die: "6".to_string(),
-        bonus: "-20".to_string(),
+        die: 6,
+        bonus: -20,
       }
     );
   }
@@ -131,8 +128,8 @@ mod tests {
       parse(&"ad6 - 20".to_string()).unwrap(),
       Command {
         num: parse_count("a"),
-        die: "6".to_string(),
-        bonus: "-20".to_string(),
+        die: 6,
+        bonus: -20,
       }
     );
   }
@@ -142,8 +139,8 @@ mod tests {
       parse(&"dd6 - 20".to_string()).unwrap(),
       Command {
         num: parse_count("d"),
-        die: "6".to_string(),
-        bonus: "-20".to_string(),
+        die: 6,
+        bonus: -20,
       }
     );
   }
@@ -153,8 +150,8 @@ mod tests {
       parse(&"1d6".to_string()).unwrap(),
       Command {
         num: parse_count("1"),
-        die: "6".to_string(),
-        bonus: "0".to_string(),
+        die: 6,
+        bonus: 0,
       }
     );
   }
@@ -163,8 +160,8 @@ mod tests {
   fn generate_outcome_base() {
     let result = generate_result(Command {
       num: parse_count("1"),
-      die: "20".to_string(),
-      bonus: "+5".to_string(),
+      die: 20,
+      bonus: 5,
     });
     // Equal length
     println!("{:?}", result.rolls);
@@ -178,8 +175,8 @@ mod tests {
   fn generate_outcome_multi() {
     let result = generate_result(Command {
       num: parse_count("8"),
-      die: "6".to_string(),
-      bonus: "+2".to_string(),
+      die: 6,
+      bonus: 2,
     });
     // Equal length
     println!("{:?}", result.rolls);
@@ -193,8 +190,8 @@ mod tests {
   fn generate_outcome_minus() {
     let result = generate_result(Command {
       num: parse_count("1"),
-      die: "20".to_string(),
-      bonus: "-5".to_string(),
+      die: 20,
+      bonus: -5,
     });
     // Equal length
     println!("{:?}", result.rolls);
@@ -208,8 +205,8 @@ mod tests {
   fn generate_outcome_empty() {
     let result = generate_result(Command {
       num: parse_count("1"),
-      die: "20".to_string(),
-      bonus: "0".to_string(),
+      die: 20,
+      bonus: 0,
     });
     // Equal length
     println!("{:?}", result.rolls);

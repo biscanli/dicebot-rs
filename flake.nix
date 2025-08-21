@@ -16,7 +16,10 @@
         pkgs = import nixpkgs {inherit system;};
         naersk-lib = pkgs.callPackage naersk {};
       in {
-        defaultPackage = naersk-lib.buildPackage ./.;
+        defaultPackage = naersk-lib.buildPackage {
+          src = ./.;
+          buildInputs = [pkgs.sqlite];
+        };
         devShell = with pkgs;
           mkShell {
             buildInputs = [
